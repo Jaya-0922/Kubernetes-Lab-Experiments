@@ -1,0 +1,168 @@
+
+# KUBERNETES EXPERIMENT 2
+# Trace kubectl create deployment End to End
+
+# STEP 0: Select cluster and check nodes
+kubectl config use-context kind-klu
+kubectl get nodes
+
+# Delete old resources
+kubectl delete deployment,service web --ignore-not-found
+kubectl delete deployment hello --ignore-not-found
+
+# Watch events and pods (run in separate PowerShell windows)
+kubectl get events -w
+kubectl get pods -o wide -w
+
+# STEP 1: Create deployment and trace API request
+kubectl create deployment web --image=nginx:1.27 --replicas=2 -v=6 2>&1 | Select-String "deployments"
+
+# STEP 2: Check events and source components
+kubectl get events --sort-by=.metadata.creationTimestamp -o "custom-columns=SOURCE:.source.component,REASON:.reason,OBJECT:.involvedObject.name"
+
+# STEP 3: Check ReplicaSet ownership
+kubectl get rs -l app=web -o "custom-columns=RS:.metadata.name,OWNER:.metadata.ownerReferences[0].name"
+
+# Check Pod ownership, node and IP
+kubectl get pods -l app=web -o "custom-columns=POD:.metadata.name,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName,IP:.status.podIP"
+
+# STEP 4: Inspect etcd keys
+kubectl -n kube-system exec etcd-klu-control-plane -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry --prefix --keys-only | Select-String "web"
+
+# STEP 5: Inspect Pod sandbox and container
+$NODE = "klu-worker"
+docker exec $NODE crictl pods --name web
+docker exec $NODE crictl ps --name nginx
+
+# STEP 6: Inspect Pod IP and kubelet logs
+docker exec $NODE crictl inspectp POD_ID | Select-String '"ip"'
+docker exec $NODE journalctl -u kubelet --no-pager | Select-String "web-" | Select-Object -Last 5
+
+# STEP 7: Create Service and inspect endpoints
+kubectl expose deployment web --port=80
+kubectl get service web
+kubectl get endpointslices -l kubernetes.io/service-name=web
+docker exec $NODE iptables-save | Select-String "default/web"
+
+# STEP 8: Demonstrate 409 Conflict
+cmd /c "kubectl get deployment web -o yaml > web-old.yaml"
+Select-String "resourceVersion" web-old.yaml
+
+kubectl scale deployment web --replicas=3
+kubectl replace -f web-old.yaml
+
+# STEP 9: Clean up
+kubectl delete service web
+kubectl delete deployment web
+
+# KUBERNETES EXPERIMENT 2
+# Trace kubectl create deployment End to End
+
+# STEP 0: Select cluster and check nodes
+kubectl config use-context kind-klu
+kubectl get nodes
+
+# Delete old resources
+kubectl delete deployment,service web --ignore-not-found
+kubectl delete deployment hello --ignore-not-found
+
+# Watch events and pods (run in separate PowerShell windows)
+kubectl get events -w
+kubectl get pods -o wide -w
+
+# STEP 1: Create deployment and trace API request
+kubectl create deployment web --image=nginx:1.27 --replicas=2 -v=6 2>&1 | Select-String "deployments"
+
+# STEP 2: Check events and source components
+kubectl get events --sort-by=.metadata.creationTimestamp -o "custom-columns=SOURCE:.source.component,REASON:.reason,OBJECT:.involvedObject.name"
+
+# STEP 3: Check ReplicaSet ownership
+kubectl get rs -l app=web -o "custom-columns=RS:.metadata.name,OWNER:.metadata.ownerReferences[0].name"
+
+# Check Pod ownership, node and IP
+kubectl get pods -l app=web -o "custom-columns=POD:.metadata.name,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName,IP:.status.podIP"
+
+# STEP 4: Inspect etcd keys
+kubectl -n kube-system exec etcd-klu-control-plane -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry --prefix --keys-only | Select-String "web"
+
+# STEP 5: Inspect Pod sandbox and container
+$NODE = "klu-worker"
+docker exec $NODE crictl pods --name web
+docker exec $NODE crictl ps --name nginx
+
+# STEP 6: Inspect Pod IP and kubelet logs
+docker exec $NODE crictl inspectp POD_ID | Select-String '"ip"'
+docker exec $NODE journalctl -u kubelet --no-pager | Select-String "web-" | Select-Object -Last 5
+
+# STEP 7: Create Service and inspect endpoints
+kubectl expose deployment web --port=80
+kubectl get service web
+kubectl get endpointslices -l kubernetes.io/service-name=web
+docker exec $NODE iptables-save | Select-String "default/web"
+
+# STEP 8: Demonstrate 409 Conflict
+cmd /c "kubectl get deployment web -o yaml > web-old.yaml"
+Select-String "resourceVersion" web-old.yaml
+
+kubectl scale deployment web --replicas=3
+kubectl replace -f web-old.yaml
+
+# STEP 9: Clean up
+kubectl delete service web
+kubectl delete deployment web
+
+# KUBERNETES EXPERIMENT 2
+# Trace kubectl create deployment End to End
+
+# STEP 0: Select cluster and check nodes
+kubectl config use-context kind-klu
+kubectl get nodes
+
+# Delete old resources
+kubectl delete deployment,service web --ignore-not-found
+kubectl delete deployment hello --ignore-not-found
+
+# Watch events and pods (run in separate PowerShell windows)
+kubectl get events -w
+kubectl get pods -o wide -w
+
+# STEP 1: Create deployment and trace API request
+kubectl create deployment web --image=nginx:1.27 --replicas=2 -v=6 2>&1 | Select-String "deployments"
+
+# STEP 2: Check events and source components
+kubectl get events --sort-by=.metadata.creationTimestamp -o "custom-columns=SOURCE:.source.component,REASON:.reason,OBJECT:.involvedObject.name"
+
+# STEP 3: Check ReplicaSet ownership
+kubectl get rs -l app=web -o "custom-columns=RS:.metadata.name,OWNER:.metadata.ownerReferences[0].name"
+
+# Check Pod ownership, node and IP
+kubectl get pods -l app=web -o "custom-columns=POD:.metadata.name,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName,IP:.status.podIP"
+
+# STEP 4: Inspect etcd keys
+kubectl -n kube-system exec etcd-klu-control-plane -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key get /registry --prefix --keys-only | Select-String "web"
+
+# STEP 5: Inspect Pod sandbox and container
+$NODE = "klu-worker"
+docker exec $NODE crictl pods --name web
+docker exec $NODE crictl ps --name nginx
+
+# STEP 6: Inspect Pod IP and kubelet logs
+docker exec $NODE crictl inspectp POD_ID | Select-String '"ip"'
+docker exec $NODE journalctl -u kubelet --no-pager | Select-String "web-" | Select-Object -Last 5
+
+# STEP 7: Create Service and inspect endpoints
+kubectl expose deployment web --port=80
+kubectl get service web
+kubectl get endpointslices -l kubernetes.io/service-name=web
+docker exec $NODE iptables-save | Select-String "default/web"
+
+# STEP 8: Demonstrate 409 Conflict
+cmd /c "kubectl get deployment web -o yaml > web-old.yaml"
+Select-String "resourceVersion" web-old.yaml
+
+kubectl scale deployment web --replicas=3
+kubectl replace -f web-old.yaml
+
+# STEP 9: Clean up
+kubectl delete service web
+kubectl delete deployment web
