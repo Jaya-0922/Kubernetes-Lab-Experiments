@@ -1,0 +1,67 @@
+# Step 0 - Check Cluster
+kubectl config use-context kind-klu
+kubectl get nodes
+kubectl describe node klu-control-plane | Select-String "Taints"
+git --version
+
+# Step 1 - Download Scheduler Source
+cd $HOME
+git clone --depth 1 --branch v1.37.0 --filter=blob:none --sparse https://github.com/kubernetes/kubernetes.git k8s-src
+cd k8s-src
+git sparse-checkout set pkg/scheduler staging/src/k8s.io/kube-scheduler
+dir pkg\scheduler
+
+# Step 2 - Find Default Plugins
+notepad pkg\scheduler\apis\config\v1\default_plugins.go
+Select-String -Path pkg\scheduler\apis\config\v1\default_plugins.go -Pattern "Name: names"
+
+# Step 3 - Find Filter and Score Functions
+Get-ChildItem pkg\scheduler\framework\plugins -Recurse -Filter *.go -Exclude *_test.go | Select-String -Pattern "^func \(.*\) (Filter|Score)\("
+
+# Step 4 - Scheduling Cycle
+Select-String -Path pkg\scheduler\schedule_one.go -Pattern "^func .*(ScheduleOne|schedulingCycle|bindingCycle|schedulePod|findNodesThatFitPod|prioritizeNodes)\("
+
+# Step 5 - Create Big Pod
+mkdir $HOME\lab4
+cd $HOME\lab4
+notepad big.yaml
+kubectl apply -f big.yaml
+kubectl get pod big
+kubectl describe pod big
+
+# Step 6 - Node Affinity
+notepad ssd.yaml
+kubectl apply -f ssd.yaml
+kubectl describe pod needs-ssd
+kubectl label node klu-worker disktype=ssd
+kubectl get pod needs-ssd -o wide
+
+# Step 7 - Taints and Tolerations
+kubectl taint node klu-worker exam=running:NoSchedule
+kubectl create deployment spread --image=nginx:1.27 --replicas=4
+kubectl get pods -l app=spread -o wide
+notepad spread-tol.yaml
+kubectl apply -f spread-tol.yaml
+kubectl get pods -l app=spread -o wide
+kubectl taint node klu-worker exam=running:NoSchedule-
+
+# Step 8 - Host Port
+notepad hostport.yaml
+kubectl apply -f hostport.yaml
+kubectl get pods -l app=hostport -o wide
+
+# Step 9 - Close Nodes
+kubectl cordon klu-worker
+kubectl cordon klu-worker2
+kubectl get nodes
+kubectl run closed --image=nginx:1.27
+kubectl describe pod closed
+kubectl uncordon klu-worker
+kubectl uncordon klu-worker2
+kubectl get pod closed -o wide
+
+# Step 10 - Cleanup
+kubectl delete pod big needs-ssd closed
+kubectl delete deployment spread hostport
+kubectl label node klu-worker disktype-
+kubectl get pods
