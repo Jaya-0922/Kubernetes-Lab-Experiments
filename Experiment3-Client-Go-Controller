@@ -1,0 +1,60 @@
+
+EXPERIMENT 3 - WRITE YOUR FIRST CONTROLLER WITH CLIENT-GO
+
+STEP 0 - CHECK TOOLS
+go version
+kubectl config use-context kind-klu
+kubectl get nodes
+
+STEP 1 - CREATE GO PROJECT
+mkdir $HOME\welcome-controller
+cd $HOME\welcome-controller
+go mod init welcome-controller
+Copy-Item $HOME\Downloads\main.go .
+dir
+
+STEP 2 - DOWNLOAD LIBRARIES AND BUILD
+go get k8s.io/client-go@v0.37.1 k8s.io/api@v0.37.1 k8s.io/apimachinery@v0.37.1
+go mod tidy
+go build .
+
+STEP 3 - OPEN CODE
+notepad main.go
+
+STEP 4 - START CONTROLLER
+go run .
+
+STEP 5 - CREATE NAMESPACE
+kubectl create namespace team-a
+kubectl get configmap -n team-a
+kubectl label namespace team-a klu.edu/managed=true
+kubectl get namespace team-a --show-labels
+kubectl get configmap -n team-a
+kubectl get configmap welcome -n team-a -o yaml
+
+STEP 6 - SELF HEALING
+kubectl delete configmap welcome -n team-a
+kubectl get configmap -n team-a
+
+STEP 7 - CONTROLLER RESTART
+kubectl create namespace team-b
+kubectl label namespace team-b klu.edu/managed=true
+kubectl get configmap -n team-b
+go run .
+kubectl get configmap -n team-b
+
+STEP 8 - TWO CONTROLLERS
+cd $HOME\welcome-controller
+go run .
+kubectl create namespace team-c
+kubectl label namespace team-c klu.edu/managed=true
+kubectl get configmap -n team-c
+
+STEP 9 - REMOVE LABEL
+kubectl label namespace team-a klu.edu/managed-
+kubectl get namespace team-a --show-labels
+kubectl get configmap -n team-a
+
+STEP 10 - CLEANUP
+kubectl delete namespace team-a team-b team-c
+kubectl get namespaces
