@@ -1,0 +1,138 @@
+EXPERIMENT 6 – WRITE RECONCILE AND DEPLOY THE WEBSITE OPERATOR
+
+STEP 0: CHECK PROJECT
+
+cd ~/website-operator
+
+kubectl config use-context kind-klu kubectl get websites
+
+STEP 1: COPY CONTROLLER
+
+cp /mnt/c/Users/DELL/Downloads/website_controller.go
+internal/controller/website_controller.go
+
+STEP 2: GENERATE MANIFESTS AND RUN OPERATOR
+
+make manifests make run
+
+STEP 3: CHECK RESOURCES
+
+kubectl get website,configmap,deployment,service,pods
+
+kubectl get deployment home -o jsonpath=‘{.metadata.ownerReferences}’;
+echo
+
+STEP 4: TEST WEBSITE UPDATE
+
+Start port forwarding:
+
+kubectl port-forward svc/home 8080:80
+
+In another terminal, check the website:
+
+curl http://localhost:8080
+
+Update the website message:
+
+kubectl patch website home –type=merge -p ‘{“spec”:{“message”:“Exams
+start Monday”}}’
+
+Check the updated ConfigMap:
+
+kubectl get configmap home-html -o jsonpath=‘{.data.index\.html}’
+
+Check the website again:
+
+curl http://localhost:8080
+
+STEP 5: TEST RECONCILIATION
+
+Update the number of replicas:
+
+kubectl patch website home –type=merge -p ‘{“spec”:{“replicas”:3}}’
+
+Check the pods:
+
+kubectl get pods -l app.kubernetes.io/instance=home
+
+Delete the Deployment:
+
+kubectl delete deployment home
+
+Check whether the Deployment is recreated:
+
+kubectl get deployment home
+
+Scale the Deployment:
+
+kubectl scale deployment home –replicas=1
+
+Check the Deployment:
+
+kubectl get deployment home
+
+Delete the Website resource:
+
+kubectl delete website home
+
+Verify cleanup:
+
+kubectl get configmap,deployment,service
+
+STEP 6: BUILD AND DEPLOY OPERATOR
+
+Build the operator image:
+
+make docker-build IMG=website-operator:v0.1
+
+Load the image into the kind cluster:
+
+kind load docker-image website-operator:v0.1 –name klu
+
+Deploy the operator:
+
+make deploy IMG=website-operator:v0.1
+
+Check the operator pods:
+
+kubectl get pods -n website-operator-system
+
+Apply the sample Website resource:
+
+kubectl apply -f config/samples/web_v1_website.yaml
+
+Check the operator logs:
+
+kubectl logs -n website-operator-system
+deployment/website-operator-controller-manager -c manager
+
+STEP 7: CHECK RBAC
+
+Set the operator ServiceAccount:
+
+SA=system:serviceaccount:website-operator-system:website-operator-controller-manager
+
+Check whether the operator can create Deployments:
+
+kubectl auth can-i create deployments –as=$SA -A
+
+Check whether the operator can delete Nodes:
+
+kubectl auth can-i delete nodes –as=$SA
+
+STEP 8: CLEANUP
+
+Delete the Website resource:
+
+kubectl delete website home
+
+Undeploy the operator:
+
+make undeploy
+
+RESULT
+
+Successfully implemented the Website controller reconciliation logic,
+tested website updates and resource recovery, built and deployed the
+operator in a kind Kubernetes cluster, and verified its RBAC
+permissions.
