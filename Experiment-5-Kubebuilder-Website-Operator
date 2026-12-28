@@ -1,0 +1,89 @@
+EXPERIMENT 5 – CREATE WEBSITE OPERATOR USING KUBEBUILDER
+
+1. VERIFY TOOLS AND ENVIRONMENT
+
+go version make –version kubebuilder version kubectl get nodes
+
+2. INITIALIZE KUBEBUILDER PROJECT
+
+mkdir website-operator cd website-operator kubebuilder init –domain
+klu.edu –repo klu.edu/website-operator
+
+3. CREATE WEBSITE API AND CONTROLLER
+
+kubebuilder create api –group web –version v1alpha1 –kind Website
+–resource –controller
+
+4. GENERATE MANIFESTS AND CODE
+
+make manifests generate
+
+5. VERIFY CRD VALIDATION RULES
+
+grep -n -A8 “replicas:” config/crd/bases/web.klu.edu_websites.yaml
+
+6. INSTALL AND VERIFY CRD
+
+make install kubectl get crd websites.web.klu.edu kubectl api-resources
+–api-group=web.klu.edu kubectl explain website.spec
+
+7. CREATE SAMPLE WEBSITE
+
+Create the file: config/samples/web_v1alpha1_website.yaml
+
+Paste the following YAML into the file:
+
+apiVersion: web.klu.edu/v1alpha1 kind: Website metadata: name: home
+spec: message: “Welcome to KL University” replicas: 2
+
+Apply the sample and verify it:
+
+kubectl apply -f config/samples/web_v1alpha1_website.yaml kubectl get
+websites
+
+8. TEST INVALID REPLICAS
+
+kubectl patch website home –type=merge -p ‘{“spec”:{“replicas”:9}}’
+
+9. TEST EMPTY MESSAGE
+
+kubectl patch website home –type=merge -p ‘{“spec”:{“message”:““}}’
+
+10. TEST DEFAULT REPLICAS
+
+Create a Website resource without specifying replicas:
+
+kubectl create -f - <<‘EOF’ apiVersion: web.klu.edu/v1alpha1 kind:
+Website metadata: name: about spec: message: “About us” EOF
+
+Check the replicas value:
+
+kubectl get website about -o jsonpath=‘{.spec.replicas}’; echo
+
+11. RUN THE WEBSITE OPERATOR
+
+make run
+
+12. TEST RECONCILE ON UPDATE
+
+Open another terminal and run:
+
+kubectl annotate website home demo=1
+
+13. TEST WEBSITE DELETION
+
+kubectl delete website about
+
+14. VERIFY CREATED RESOURCES
+
+kubectl get configmap,deployment,service
+
+15. VERIFY WEBSITE RESOURCE AFTER STOPPING OPERATOR
+
+kubectl get websites
+
+RESULT
+
+Successfully created a Website Operator using Kubebuilder, installed the
+CRD, tested validation and default values, and observed Reconcile
+events.
