@@ -1,0 +1,124 @@
+EXPERIMENT 8 – TEST, MEASURE AND PACKAGE THE WEBSITE OPERATOR
+
+STEP 1: OPEN UBUNTU AND GO TO PROJECT
+
+cd ~/website-operator
+
+Check project files:
+
+ls
+
+
+STEP 2: GENERATE MANIFESTS AND RUN TESTS
+
+make manifests
+
+make test
+
+Expected Output:
+All test cases should pass successfully.
+
+
+STEP 3: CHECK TEST COVERAGE
+
+go test ./... -cover
+
+Expected Output:
+Test coverage percentage should be displayed.
+
+
+STEP 4: RUN THE OPERATOR WITH METRICS
+
+Run in FIRST Ubuntu terminal:
+
+go run ./cmd/main.go --metrics-bind-address=:8080
+
+Keep this terminal running.
+
+
+STEP 5: CHECK METRICS
+
+Open SECOND Ubuntu terminal.
+
+cd ~/website-operator
+
+Check metrics:
+
+curl http://localhost:8080/metrics
+
+Check custom metric:
+
+curl -s http://localhost:8080/metrics | grep website_reconcile_available_total
+
+Check built-in metric:
+
+curl -s http://localhost:8080/metrics | grep controller_runtime_reconcile_total
+
+Expected Output:
+Metrics should be displayed if they are registered.
+
+
+STEP 6: BUILD DOCKER IMAGE
+
+cd ~/website-operator
+
+make docker-build IMG=website-operator:v0.2
+
+Expected Output:
+Docker image should build successfully.
+
+
+STEP 7: LOAD DOCKER IMAGE INTO KIND
+
+kind load docker-image website-operator:v0.2 --name klu
+
+Expected Output:
+Image should be loaded successfully.
+
+
+STEP 8: INSTALL THE OPERATOR
+
+kubectl apply -f dist/install.yaml
+
+Check pods:
+
+kubectl get pods -A
+
+Expected Output:
+Operator Pod should be Running and Ready.
+
+
+STEP 9: CHECK WEBSITE STATUS
+
+kubectl get websites -A
+
+kubectl get pods -A
+
+Expected Output:
+Website resources and their corresponding pods should be displayed.
+
+
+STEP 10: CHECK HELM CHART
+
+ls dist/chart
+
+helm list -A
+
+Expected Output:
+Helm chart files should be displayed.
+
+
+STEP 11: VERIFY GIT CHANGES
+
+git status
+
+Expected Output:
+Modified and new project files should be displayed.
+
+
+RESULT:
+
+The Website Operator was tested successfully.
+Test coverage was checked, metrics were verified,
+the Docker image was built and loaded into the KIND cluster,
+and installation and packaging artifacts were generated.
